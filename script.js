@@ -1,4 +1,4 @@
-// ===== Terminal boot sequence =====
+// ===== Terminal boot sequence (fast line-reveal, finishes in <1s) =====
 const lines = [
   { text: "$ establishing_connection --peer=you", cls: "" },
   { text: "handshake_protocol: initiating...", cls: "" },
@@ -12,43 +12,32 @@ const lines = [
 const termBody = document.getElementById("terminal-body");
 const heroContent = document.getElementById("hero-content");
 
-function typeLine(lineObj, container, onDone) {
-  const el = document.createElement("div");
-  el.className = "term-line";
-  container.appendChild(el);
-  let i = 0;
-  const speed = 18;
+const STAGGER = 55;   // ms between each line appearing
+const LINE_ANIM = 200; // ms for each line's own fade-in (matches CSS)
 
-  function step() {
-    if (i <= lineObj.text.length) {
-      const shown = lineObj.text.slice(0, i);
+function runBoot() {
+  lines.forEach((lineObj, i) => {
+    setTimeout(() => {
+      const el = document.createElement("div");
+      el.className = "term-line";
       el.innerHTML = lineObj.cls
-        ? `<span class="${lineObj.cls}">${shown}</span>`
-        : shown;
-      i++;
-      setTimeout(step, speed);
-    } else {
-      onDone();
-    }
-  }
-  step();
-}
+        ? `<span class="${lineObj.cls}">${lineObj.text}</span>`
+        : lineObj.text;
+      termBody.appendChild(el);
+    }, i * STAGGER);
+  });
 
-function runBoot(index) {
-  if (index >= lines.length) {
+  const totalTime = (lines.length - 1) * STAGGER + LINE_ANIM + 40;
+  setTimeout(() => {
     const cursor = document.createElement("span");
     cursor.className = "term-cursor";
     termBody.appendChild(cursor);
     heroContent.classList.add("visible");
-    return;
-  }
-  typeLine(lines[index], termBody, () => {
-    setTimeout(() => runBoot(index + 1), 120);
-  });
+  }, totalTime);
 }
 
 if (termBody) {
-  setTimeout(() => runBoot(0), 300);
+  runBoot();
 }
 
 // ===== Network node canvas background (nods to PeerLink) =====
